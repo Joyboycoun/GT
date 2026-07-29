@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GCTU Campus Eats</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, sans-serif; background: #f4f4f4; color: #222; }
+  header { display: flex; justify-content: space-between; align-items: center; background: #1b3d2f; color: #fff; padding: 16px 24px; }
+  header .nav-link { color: #fff; text-decoration: none; border: 1px solid #fff; padding: 6px 14px; border-radius: 6px; font-size: 0.9rem; cursor: pointer; background: none; font-family: inherit; }
+  .container { max-width: 900px; margin: 0 auto; padding: 24px; }
+  .hidden { display: none !important; }
+
+  /* ---------- Student site ---------- */
+  h1 { font-size: 1.8rem; margin-bottom: 4px; }
+  .subtitle { color: #555; margin-top: 0; }
+  .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 20px; }
+  .food-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+  .food-card .vendor-tag { font-size: 0.75rem; color: #b5651d; font-weight: bold; text-transform: uppercase; }
+  .food-card h3 { margin: 4px 0; font-size: 1.1rem; }
+  .food-card p { color: #666; font-size: 0.85rem; margin: 0 0 10px; }
+  .food-card .row { display: flex; justify-content: space-between; align-items: center; }
+  .price { font-weight: bold; }
+  button { cursor: pointer; border: none; border-radius: 6px; font-family: inherit; }
+  .add-btn { background: #b5651d; color: #fff; padding: 6px 14px; font-size: 0.85rem; }
+  .cart-fab { position: fixed; bottom: 20px; right: 20px; background: #1b3d2f; color: #fff; padding: 12px 18px; border-radius: 30px; font-size: 1rem; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+  .cart-drawer { position: fixed; top: 0; right: -360px; width: 320px; height: 100%; background: #fff; padding: 20px; transition: right 0.25s ease; box-shadow: -4px 0 12px rgba(0,0,0,0.2); overflow-y: auto; }
+  .cart-drawer.open { right: 0; }
+  .cart-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; }
+  .cart-overlay.open { display: block; }
+  .cart-header { display: flex; justify-content: space-between; align-items: center; }
+  .icon-btn { background: none; font-size: 1.2rem; }
+  .cart-items { margin: 16px 0; }
+  .cart-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.9rem; }
+  .cart-item button { background: #ddd; width: 22px; height: 22px; border-radius: 4px; }
+  .cart-total { font-weight: bold; padding: 10px 0; border-top: 1px solid #ddd; margin-top: 10px; }
+  input { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  .checkout-btn { width: 100%; background: #b5651d; color: #fff; padding: 12px; font-size: 1rem; margin-top: 6px; }
+  .checkout-result { margin-top: 12px; font-size: 0.9rem; color: #333; }
+
+  /* ---------- Vendor portal ---------- */
+  .login-card { max-width: 360px; margin: 60px auto 0; background: #fff; padding: 24px; border-radius: 8px; border: 1px solid #ddd; text-align: center; }
+  .login-card input { width: 100%; padding: 10px; margin-bottom: 8px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  .login-card button { width: 100%; background: #b5651d; color: #fff; padding: 12px; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  .muted { color: #666; font-size: 0.9rem; }
+  .error-msg { color: #b00020; margin-top: 10px; font-size: 0.9rem; }
+  .dash-header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+  .revenue-card { background: #fff; padding: 14px 20px; border-radius: 8px; border: 1px solid #ddd; text-align: right; }
+  .revenue-label { font-size: 0.75rem; color: #666; text-transform: uppercase; }
+  .revenue-amount { font-size: 1.4rem; font-weight: bold; color: #b5651d; }
+  .dash-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tab-btn { background: #eee; padding: 8px 16px; border: 1px solid #ccc; border-radius: 20px; font-size: 0.9rem; cursor: pointer; }
+  .tab-btn.active { background: #b5651d; color: #fff; border-color: #b5651d; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: left; font-size: 0.85rem; border-bottom: 1px solid #eee; }
+  th { background: #eee; font-size: 0.75rem; text-transform: uppercase; }
+  .status-pill { padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: bold; text-transform: capitalize; background: #eee; }
+  .add-food-form { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
+  .add-food-form input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  .add-food-form button { background: #b5651d; color: #fff; padding: 12px; border: none; border-radius: 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+  <!-- ============================================================ -->
+  <!-- STUDENT SITE                                                  -->
+  <!-- ============================================================ -->
+  <div id="studentView">
+    <header>
+      <div>🍛 GCTU Campus Eats</div>
+      <button class="nav-link" onclick="showView('vendor')">Vendor Login</button>
+    </header>
+
+    <main class="container">
+      <h1>Order food. Skip the queue.</h1>
+      <p class="subtitle">Browse menus from approved campus vendors and pay instantly with Mobile Money or card via Paystack.</p>
+
+      <section id="menu" class="menu-grid"></section>
+    </main>
+
+    <div id="cartDrawer" class="cart-drawer">
+      <div class="cart-header">
+        <h2>Your Cart</h2>
+        <button id="closeCart" class="icon-btn">✕</button>
+      </div>
+      <div id="cartItems" class="cart-items"></div>
+      <div class="cart-total">Total: GHS <span id="cartTotal">0.00</span></div>
+
+      <form id="checkoutForm">
+        <input type="text" id="fullName" placeholder="Full name" required>
+        <input type="text" id="indexNumber" placeholder="Index number" required>
+        <input type="tel" id="phoneNumber" placeholder="Phone number" required>
+        <input type="email" id="email" placeholder="Email (optional)">
+        <button type="submit" class="checkout-btn">Pay with Paystack</button>
+      </form>
+      <div id="checkoutResult" class="checkout-result"></div>
+    </div>
+    <div id="cartOverlay" class="cart-overlay"></div>
+
+    <button id="cartFab" class="cart-fab">🛒 <span id="cartCount">0</span></button>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- VENDOR PORTAL                                                 -->
+  <!-- ============================================================ -->
+  <div id="vendorView" class="hidden">
+    <header>
+      <div>🍛 GCTU Campus Eats — Vendor Portal</div>
+      <button class="nav-link" onclick="showView('student')">Student Site</button>
+    </header>
+
+    <main class="container">
+      <section id="loginCard" class="login-card">
+        <h1>Vendor Login</h1>
+        <p class="muted">Log in with the Merchant ID you were given when your stall was approved.</p>
+        <form id="loginForm">
+          <input type="text" id="merchantId" placeholder="Merchant ID (e.g. GCTU-VND-0472)" required>
+          <input type="password" id="pin" placeholder="PIN" required>
+          <button type="submit">Log In</button>
+        </form>
+        <div id="loginError" class="error-msg"></div>
+      </section>
+
+      <section id="dashboard" class="hidden">
+        <div class="dash-header">
+          <div>
+            <h1 id="vendorName">—</h1>
+            <p class="muted">Merchant ID: <span id="vendorMerchantId"></span></p>
+          </div>
+          <div class="revenue-card">
+            <div class="revenue-label">Total Revenue</div>
+            <div class="revenue-amount">GHS <span id="totalRevenue">0.00</span></div>
+          </div>
+        </div>
+
+        <div class="dash-tabs">
+          <button class="tab-btn active" data-tab="orders">Orders</button>
+          <button class="tab-btn" data-tab="addFood">Add Food Item</button>
+        </div>
+
+        <div id="ordersTab">
+          <table>
+            <thead>
+              <tr><th>Order #</th><th>Student</th><th>Phone</th><th>Amount (GHS)</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+
+        <div id="addFoodTab" class="hidden">
+          <form id="addFoodForm" class="add-food-form">
+            <input type="text" id="foodName" placeholder="Food name" required>
+            <input type="text" id="foodDesc" placeholder="Description">
+            <input type="number" id="foodPrice" placeholder="Price (GHS)" step="0.01" required>
+            <button type="submit">Add to Menu</button>
+          </form>
+          <div id="addFoodResult" class="checkout-result"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ============================================================
+    // GCTU Campus Eats — combined single-page frontend.
+    // Both the student site and the vendor portal now live in this
+    // one HTML file. showView() toggles which one is visible; no
+    // full page reload happens when switching between them (though
+    // the server still answers GET / and GET /vendor with this same
+    // file, so direct links / bookmarks / refresh keep working).
+    // Plain JS, no framework. Cart lives in memory only (page refresh
+    // clears it) — deliberately simple for a class-project demo.
+    // ============================================================
+
+    function showView(view) {
+      const student = document.getElementById('studentView');
+      const vendor = document.getElementById('vendorView');
+      if (view === 'vendor') {
+        student.classList.add('hidden');
+        vendor.classList.remove('hidden');
+        history.replaceState(null, '', '/vendor');
+      } else {
+        vendor.classList.add('hidden');
+        student.classList.remove('hidden');
+        history.replaceState(null, '', '/');
+      }
+    }
+
+    // ---------- Student site logic ----------
+    let foods = [];
+    let cart = {};
+
+    async function loadMenu() {
+      const res = await fetch('/foods');
+      const data = await res.json();
+      foods = data.foods;
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const menuEl = document.getElementById('menu');
+      menuEl.innerHTML = foods.map(f => `
+        <div class="food-card">
+          <div class="vendor-tag">${f.vendor_name}</div>
+          <h3>${f.name}</h3>
+          <p>${f.description || ''}</p>
+          <div class="row">
+            <span class="price">GHS ${parseFloat(f.price_ghs).toFixed(2)}</span>
+            <button class="add-btn" onclick="addToCart(${f.id})">Add</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(foodId) {
+      const food = foods.find(f => f.id == foodId);
+      if (!cart[foodId]) cart[foodId] = { food, quantity: 0 };
+      cart[foodId].quantity += 1;
+      renderCart();
+      openCart();
+    }
+
+    function changeQty(foodId, delta) {
+      if (!cart[foodId]) return;
+      cart[foodId].quantity += delta;
+      if (cart[foodId].quantity <= 0) delete cart[foodId];
+      renderCart();
+    }
+
+    function renderCart() {
+      const itemsEl = document.getElementById('cartItems');
+      const entries = Object.entries(cart);
+      let total = 0, count = 0;
+
+      itemsEl.innerHTML = entries.map(([id, entry]) => {
+        total += entry.food.price_ghs * entry.quantity;
+        count += entry.quantity;
+        return `
+          <div class="cart-item">
+            <div>${entry.food.name} x${entry.quantity}</div>
+            <div>
+              <button onclick="changeQty(${id}, -1)">-</button>
+              <button onclick="changeQty(${id}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      }).join('') || '<p class="muted">Your cart is empty.</p>';
+
+      document.getElementById('cartCount').textContent = count;
+      document.getElementById('cartTotal').textContent = total.toFixed(2);
+    }
+
+    function openCart() {
+      document.getElementById('cartDrawer').classList.add('open');
+      document.getElementById('cartOverlay').classList.add('open');
+    }
+    function closeCart() {
+      document.getElementById('cartDrawer').classList.remove('open');
+      document.getElementById('cartOverlay').classList.remove('open');
+    }
+
+    async function submitCheckout(e) {
+      e.preventDefault();
+      const entries = Object.values(cart);
+      if (entries.length === 0) return;
+
+      const vendorId = entries[0].food.vendor_id; // demo: single-vendor cart
+      const items = entries.map(en => ({ food_id: en.food.id, quantity: en.quantity }));
+
+      const payload = {
+        student: {
+          full_name: document.getElementById('fullName').value,
+          index_number: document.getElementById('indexNumber').value,
+          phone_number: document.getElementById('phoneNumber').value,
+          email: document.getElementById('email').value
+        },
+        vendor_id: vendorId,
+        items
+      };
+
+      const resultEl = document.getElementById('checkoutResult');
+      resultEl.textContent = 'Creating your Paystack checkout session...';
+
+      const res = await fetch('/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      if (res.ok && data.authorization_url) {
+        resultEl.textContent = 'Redirecting you to Paystack to complete payment...';
+        window.location.href = data.authorization_url;
+      } else {
+        resultEl.textContent = `❌ ${data.error || data.payment_message || 'Checkout failed'}`;
+      }
+    }
+
+    // If we've just been redirected back from Paystack, poll for confirmation.
+    (function checkReturnFromPaystack() {
+      const params = new URLSearchParams(window.location.search);
+      const orderId = params.get('order');
+      if (!orderId) return;
+
+      const resultEl = document.getElementById('checkoutResult');
+      resultEl.textContent = `Checking payment status for order #${orderId}...`;
+      openCart();
+
+      let attempts = 0;
+      const poll = setInterval(async () => {
+        attempts++;
+        const res = await fetch(`/order/${orderId}/status`);
+        const data = await res.json();
+        if (data.payment_status === 'paid') {
+          resultEl.textContent = `✅ Payment confirmed for order #${orderId}! The vendor has been notified.`;
+          clearInterval(poll);
+        } else if (data.payment_status === 'failed' || attempts > 8) {
+          resultEl.textContent = data.payment_status === 'failed'
+            ? `❌ Payment for order #${orderId} failed.`
+            : `Still confirming payment for order #${orderId} — check back shortly.`;
+          clearInterval(poll);
+        }
+      }, 2000);
+    })();
+
+    document.getElementById('closeCart').addEventListener('click', closeCart);
+    document.getElementById('cartOverlay').addEventListener('click', closeCart);
+    document.getElementById('cartFab').addEventListener('click', openCart);
+    document.getElementById('checkoutForm').addEventListener('submit', submitCheckout);
+
+    // ---------- Vendor portal logic ----------
+    // The vendor's Merchant ID is kept in the browser after login and sent
+    // with every dashboard/action request — a deliberately simple stand-in
+    // for real session auth (JWT would be the production upgrade, noted as
+    // future work).
+    let currentMerchantId = null;
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const merchantId = document.getElementById('merchantId').value.trim();
+      const pin = document.getElementById('pin').value.trim();
+      const errorEl = document.getElementById('loginError');
+      errorEl.textContent = '';
+
+      const res = await fetch('/vendor/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ merchant_id: merchantId, pin })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errorEl.textContent = data.error || 'Login failed';
+        return;
+      }
+
+      currentMerchantId = merchantId;
+      document.getElementById('loginCard').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      document.getElementById('vendorName').textContent = data.business_name;
+      document.getElementById('vendorMerchantId').textContent = data.merchant_id;
+      loadSales();
+    });
+
+    async function loadSales() {
+      const res = await fetch(`/vendor/${currentMerchantId}/sales`);
+      const data = await res.json();
+
+      document.getElementById('totalRevenue').textContent = parseFloat(data.total_revenue_ghs).toFixed(2);
+
+      const tbody = document.getElementById('ordersBody');
+      if (!data.orders.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="muted">No orders yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.orders.map(o => `
+        <tr>
+          <td>#${o.order_id}</td>
+          <td>${o.student_name}</td>
+          <td>${o.student_phone}</td>
+          <td>${parseFloat(o.total_amount_ghs).toFixed(2)}</td>
+          <td><span class="status-pill">${o.status}</span></td>
+          <td>
+            <select onchange="updateStatus(${o.order_id}, this.value)">
+              <option value="">Update...</option>
+              <option value="accepted">Accept</option>
+              <option value="cooking">Cooking</option>
+              <option value="ready">Ready</option>
+              <option value="completed">Completed</option>
+              <option value="rejected">Reject</option>
+            </select>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function updateStatus(orderId, status) {
+      if (!status) return;
+      await fetch(`/order/${orderId}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      loadSales();
+    }
+
+    document.getElementById('addFoodForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('foodName').value,
+        description: document.getElementById('foodDesc').value,
+        price_ghs: parseFloat(document.getElementById('foodPrice').value)
+      };
+      const res = await fetch(`/vendor/${currentMerchantId}/foods`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      const resultEl = document.getElementById('addFoodResult');
+      resultEl.textContent = res.ok ? `✅ Added "${payload.name}" to your menu.` : `❌ ${data.error}`;
+      if (res.ok) document.getElementById('addFoodForm').reset();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('ordersTab').classList.add('hidden');
+        document.getElementById('addFoodTab').classList.add('hidden');
+        document.getElementById(btn.dataset.tab + 'Tab').classList.remove('hidden');
+      });
+    });
+
+    // ---------- Initial view ----------
+    // Serve the right side first depending on which path loaded this file
+    // (the C++ server answers both / and /vendor with app.html).
+    if (window.location.pathname.startsWith('/vendor')) {
+      showView('vendor');
+    }
+    loadMenu();
+  </script>
+</body>
+</html>
